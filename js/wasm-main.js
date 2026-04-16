@@ -19,6 +19,7 @@ import { saveSystem } from './engine/savesystem.js';
 import { uiAnimations } from './engine/uianimations.js';
 import { hud } from './engine/hud.js';
 import { aaaUISystem } from './engine/aaa-ui.js';
+import { Airship } from './engine/airship.js';
 
 // Global flag to indicate new HUD is active - prevents old UI systems from creating elements
 window.PLANET_EDEN_USE_NEW_HUD = true;
@@ -48,6 +49,7 @@ class PlanetEdenWasm {
         this.uiAnimations = uiAnimations;
         this.hud = hud;
         this.aaaUI = aaaUISystem;
+        this.airship = null;
     }
 
     async init() {
@@ -130,7 +132,8 @@ class PlanetEdenWasm {
             settings: false,
             save: false,
             uiAnimations: false,
-            hud: false
+            hud: false,
+            airship: false
         };
 
         // Event/Toast system
@@ -260,6 +263,18 @@ class PlanetEdenWasm {
             featureStatus.aaaUI = true;
         } catch (error) {
             console.warn('[Planet Eden WASM] ⚠️ AAA UI system failed to initialize:', error);
+        }
+
+        // Airship - player-flyable blimp to tour the globe
+        try {
+            this.airship = new Airship(
+                this.renderer.scene,
+                this.renderer.camera,
+                this.renderer.controls
+            );
+            featureStatus.airship = true;
+        } catch (error) {
+            console.warn('[Planet Eden WASM] \u26A0\uFE0F Airship failed to initialize:', error);
         }
 
         // Log feature initialization summary
@@ -656,6 +671,11 @@ class PlanetEdenWasm {
 
             // Update audio system with game state
             this.updateAudioSystem(stats, typeCounts);
+        }
+
+        // Update airship (runs even while paused so player can still fly around)
+        if (this.airship) {
+            this.airship.update(delta);
         }
 
         // Always update renderer and UI
